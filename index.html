@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="workflow-api-origin" content="https://team-workflow-assistant.onrender.com">
+  <title>团队资料与流程助手</title>
+  <link rel="stylesheet" href="./static/style.css">
+  <script src="./static/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>团队流程助手<small>共享资料库</small></span></div>
+    <nav aria-label="工作区">
+      <button class="nav-button" data-view="ask" aria-current="page"><span aria-hidden="true">⌕</span> 提问办事</button>
+      <button class="nav-button" data-view="onboarding"><span aria-hidden="true">◈</span> 新成员入门</button>
+      <button class="nav-button" data-view="checklist"><span aria-hidden="true">☑</span> 办理清单</button>
+      <button class="nav-button" data-view="library"><span aria-hidden="true">▤</span> 资料维护</button>
+    </nav>
+    <div class="sidebar-bottom"><span class="dot"></span> <span id="workspace-name">工作区</span></div>
+  </aside>
+
+  <main class="workspace">
+    <header class="topbar">
+      <span id="breadcrumb">工作区 <span aria-hidden="true">/</span> 提问办事</span>
+      <div class="topbar-actions">
+        <button id="open-spaces" class="button secondary small" type="button" hidden>项目空间</button>
+        <button id="model-settings" class="button secondary small" type="button">模型设置</button>
+        <button id="demo" class="button secondary small" type="button">导入模拟资料</button>
+      </div>
+    </header>
+    <div class="content">
+      <div id="notice" class="notice" role="status" hidden></div>
+      <p id="workspace-access" class="notice" role="status" hidden></p>
+      <section id="ask-view" aria-labelledby="ask-heading" hidden>
+        <header class="page-heading">
+          <h1 id="ask-heading">提问办事</h1>
+        </header>
+        <div class="ask-layout">
+          <section class="conversation" aria-label="团队资料对话">
+            <header class="conversation-toolbar">
+              <h2>对话</h2>
+              <button id="new-conversation" type="button" class="button secondary small" hidden>新对话</button>
+            </header>
+            <div id="chat-thread" class="chat-thread" role="log" aria-label="对话消息" aria-relevant="additions text">
+              <div id="chat-welcome" class="chat-welcome">
+                <p>想查什么资料？</p>
+                <span>可以问办理流程、查原文，也可以接着追问。</span>
+              </div>
+            </div>
+            <form id="ask-form" class="ask-card" autocomplete="off">
+              <label for="question" class="sr-only">输入消息</label>
+              <textarea id="question" name="question" required maxlength="500" rows="2" placeholder="输入问题或追问…"></textarea>
+              <button type="submit" class="button primary">发送 <span aria-hidden="true">↑</span></button>
+            </form>
+          </section>
+          <aside id="demo-panel" class="demo-panel" aria-labelledby="demo-heading">
+            <h2 id="demo-heading">使用示例</h2>
+            <p>点选问题填入输入框，再点「发送」。</p>
+            <div class="demo-tabs" role="group" aria-label="示例场景">
+              <button type="button" data-demo-case="release" aria-pressed="true" aria-controls="release-examples">AI 搜索上线</button>
+              <button type="button" data-demo-case="course" aria-pressed="false" aria-controls="course-examples">课程小组</button>
+            </div>
+            <div id="release-examples">
+              <div class="examples" role="group" aria-label="示例问题">
+                <button id="current-example" type="button" data-question="AI 搜索上线要用哪份提审表、交什么材料、交给谁？">查现行流程</button>
+                <button type="button" data-question="AI 搜索上线，无结果页展示什么？">看资料冲突</button>
+                <button type="button" data-question="AI 搜索上线，Android 端纳入本次灰度吗？">查缺失信息</button>
+                <button type="button" data-question="AI 搜索上线历史 v1 用什么提审表？">查历史版本</button>
+                <button type="button" data-question="要用哪份表？">试试追问</button>
+              </div>
+              <div class="examples example-actions" role="group" aria-label="快捷操作">
+                <button id="example-preview" type="button">对照发布前后</button>
+                <button id="example-checklist" type="button">生成办理清单</button>
+              </div>
+            </div>
+            <div id="course-examples" hidden>
+              <div class="examples" role="group" aria-label="示例问题">
+                <button type="button" data-question="课程小组的展示时间有多长？">查展示时间</button>
+              </div>
+              <div class="examples example-actions" role="group" aria-label="快捷操作">
+                <button id="example-onboarding" type="button">看新成员入门</button>
+              </div>
+            </div>
+            <p id="example-status" role="status" hidden></p>
+          </aside>
+        </div>
+      </section>
+
+      <section id="onboarding-view" aria-labelledby="onboarding-heading" hidden>
+        <header class="page-heading library-heading">
+          <div><h1 id="onboarding-heading">新成员入门</h1><p>从当前资料了解该先看什么、做什么、联系谁。</p></div>
+          <label id="onboarding-scope-control" hidden>适用场景 <select id="onboarding-scope"></select></label>
+        </header>
+        <div id="onboarding-content" aria-live="polite"></div>
+      </section>
+
+      <section id="checklist-view" aria-labelledby="checklist-heading" hidden>
+        <header class="page-heading library-heading">
+          <div><h1 id="checklist-heading">办理清单</h1><p>保存回答里的办理要求，逐项勾选。进度仅保存在当前浏览器。</p></div>
+        </header>
+        <div id="checklist-content"></div>
+      </section>
+
+      <section id="library-view" aria-labelledby="library-heading" hidden>
+        <header class="page-heading library-heading">
+          <div><h1 id="library-heading">资料维护</h1><p>上传普通文档，也可以维护有版本的流程资料。</p></div>
+          <button id="upload" class="button primary" type="button"><span aria-hidden="true">＋</span> 上传资料</button>
+        </header>
+        <div class="library-card">
+          <div class="library-toolbar">
+            <h2>团队资料</h2><span id="document-count"></span>
+            <label class="sr-only" for="library-filter">按状态筛选</label>
+            <select id="library-filter">
+              <option value="">全部状态</option><option value="current">现行</option>
+              <option value="pending">待确认</option><option value="archived">历史</option>
+            </select>
+          </div>
+          <div id="document-list"></div>
+        </div>
+        <section id="gap-panel" class="library-card gap-panel" aria-labelledby="gap-heading" hidden>
+          <div class="library-toolbar"><h2 id="gap-heading">待补资料</h2><span id="gap-count" class="meta"></span></div>
+          <div id="gap-list"></div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="space-dialog" aria-labelledby="space-heading">
+    <form id="space-form">
+      <header class="dialog-heading">
+        <h2 id="space-heading">项目空间</h2>
+        <button id="close-spaces" class="icon-button" type="button" aria-label="关闭项目空间">×</button>
+      </header>
+      <div id="space-links" class="space-links"></div>
+      <div id="space-create" class="space-create">
+        <label>新空间名称<input name="name" required maxlength="60" placeholder="例如 课程小组"></label>
+        <button class="button primary" type="submit">创建空间</button>
+      </div>
+      <p id="space-error" class="form-error" role="alert" hidden></p>
+      <div id="space-invite" hidden>
+        <label>邀请链接<input id="invite-url" readonly></label>
+        <p class="muted">拿到链接的人都能加入并上传资料。复制后发给小组成员。</p>
+        <div class="dialog-footer">
+          <button id="copy-invite" class="button secondary" type="button">复制链接</button>
+          <a id="enter-space" class="button primary">进入空间</a>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="model-dialog" aria-labelledby="model-heading">
+    <form id="model-form" autocomplete="off">
+      <header class="dialog-heading">
+        <h2 id="model-heading">模型连接</h2>
+        <button id="close-model" class="icon-button" type="button" aria-label="关闭模型设置">×</button>
+      </header>
+      <p class="muted" id="model-state"></p>
+      <label>API 格式
+        <select name="protocol">
+          <option value="deepseek">DeepSeek</option>
+          <option value="responses">OpenAI Responses</option>
+          <option value="anthropic">Anthropic Claude Messages</option>
+          <option value="chat_completions">OpenAI 兼容 Chat Completions</option>
+        </select>
+      </label>
+      <label>API Base URL<input name="base_url" required maxlength="500" placeholder="https://api.openai.com/v1"></label>
+      <label>模型名称<input name="model" required maxlength="180" list="model-options" placeholder="gpt-6.2-sol"></label>
+      <datalist id="model-options"></datalist>
+      <label>API Key<input name="api_key" type="password" required maxlength="4096" autocomplete="new-password" spellcheck="false"></label>
+      <p class="muted">在此输入的 Key 只保存在本地服务进程中。开启后，问题和候选段落会发给你配置的模型服务。</p>
+      <p id="model-error" class="form-error" role="alert" hidden></p>
+      <footer class="dialog-footer">
+        <button id="disable-model" type="button" class="button secondary" hidden>切换为离线</button>
+        <button type="submit" class="button primary">测试并启用</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="upload-dialog" aria-labelledby="upload-heading">
+    <form id="upload-form">
+      <header class="dialog-heading">
+        <h2 id="upload-heading">上传资料</h2>
+        <button id="close-upload" class="icon-button" type="button" aria-label="关闭">×</button>
+      </header>
+      <label class="file-field">选择文件
+        <input required name="file" type="file" accept=".md,.txt,.pdf,.docx">
+        <small>Markdown、TXT、DOCX 或文字 PDF，最大 5 MB。</small>
+      </label>
+      <label>上传方式
+        <select id="upload-kind"><option value="reference">普通资料</option><option value="versioned">有版本的流程资料</option></select>
+      </label>
+      <label>资料名称<input name="title" maxlength="120" placeholder="选填，默认使用文件名"></label>
+      <fieldset id="version-fields" class="form-grid version-fields" hidden disabled>
+        <legend class="sr-only">版本信息</legend>
+        <label>资料系列<input name="family" required maxlength="80" placeholder="同一份资料的各版本使用同一名称"></label>
+        <label>资料类型<select name="kind"><option value="guide">流程说明</option><option value="template">模板</option></select></label>
+        <label>版本<input name="version" required maxlength="40" placeholder="例如 v3"></label>
+        <label>状态<select name="status"><option value="pending">待确认</option><option value="current">现行</option><option value="archived">历史</option></select></label>
+        <label>适用场景<input name="scope" required maxlength="80" list="scopes" placeholder="例如 AI 搜索上线，或填写 通用"></label>
+        <label>资料负责人（选填）<input name="owner" maxlength="80" placeholder="例如 产品发布负责人"></label>
+      </fieldset>
+      <datalist id="scopes"></datalist>
+      <p id="upload-error" class="form-error" role="alert" hidden></p>
+      <footer class="dialog-footer"><button type="submit" class="button primary">保存资料</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="preview-dialog" aria-labelledby="preview-heading">
+    <form id="preview-form">
+      <header class="dialog-heading">
+        <h2 id="preview-heading">发布前试问</h2>
+        <button id="close-preview" class="icon-button" type="button" aria-label="关闭发布前试问">×</button>
+      </header>
+      <p id="preview-document"></p>
+      <p class="muted">按资料规则预览。试问不会修改现行版本。</p>
+      <label>试问的问题
+        <textarea id="preview-question" required maxlength="500" rows="2" placeholder="例如，这次上线要交什么材料？"></textarea>
+      </label>
+      <footer class="dialog-footer"><button type="submit" class="button primary">对照答案</button></footer>
+      <p id="preview-error" class="form-error" role="alert" hidden></p>
+      <div id="preview-result" aria-live="polite"></div>
+    </form>
+  </dialog>
+
+  <dialog id="status-dialog" aria-labelledby="status-heading">
+    <form id="status-form">
+      <header class="dialog-heading"><h2 id="status-heading">更新资料状态</h2></header>
+      <p id="status-summary"></p>
+      <label>资料状态<select id="status-value"><option value="current">现行</option><option value="archived">历史</option><option value="pending">待确认</option></select></label>
+      <p class="muted" id="status-detail"></p>
+      <p id="status-error" class="form-error" role="alert" hidden></p>
+      <footer class="dialog-footer">
+        <button id="close-status" class="button secondary" type="button">取消</button>
+        <button type="submit" class="button primary">保存状态</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>
