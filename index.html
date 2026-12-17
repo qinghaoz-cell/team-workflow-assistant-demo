@@ -24,6 +24,9 @@
     <header class="topbar">
       <span id="breadcrumb">工作区 <span aria-hidden="true">/</span> 提问办事</span>
       <div class="topbar-actions">
+        <form id="trial-launch" method="post" hidden>
+          <button type="submit" class="button secondary small">上传自己的资料</button>
+        </form>
         <button id="open-spaces" class="button secondary small" type="button" hidden>项目空间</button>
         <button id="model-settings" class="button secondary small" type="button">模型设置</button>
         <button id="demo" class="button secondary small" type="button">导入模拟资料</button>
@@ -32,6 +35,7 @@
     <div class="content">
       <div id="notice" class="notice" role="status" hidden></div>
       <p id="workspace-access" class="notice" role="status" hidden></p>
+      <p id="trial-note" class="notice" hidden>这是临时试用空间，最多保留 2 小时，服务休眠或重启后可能提前清空。提问时，问题和相关段落可能发送给 DeepSeek，请仅上传适合试用的资料。</p>
       <section id="ask-view" aria-labelledby="ask-heading" hidden>
         <header class="page-heading">
           <h1 id="ask-heading">提问办事</h1>
@@ -183,11 +187,12 @@
         <h2 id="upload-heading">上传资料</h2>
         <button id="close-upload" class="icon-button" type="button" aria-label="关闭">×</button>
       </header>
+      <p id="upload-trial-note" class="muted" hidden>问题和相关原文可能发送给 DeepSeek。请仅上传适合试用的资料。</p>
       <label class="file-field">选择文件
         <input required name="file" type="file" accept=".md,.txt,.pdf,.docx">
-        <small>Markdown、TXT、DOCX 或文字 PDF，最大 5 MB。</small>
+        <small id="upload-formats">Markdown、TXT、DOCX 或文字 PDF，最大 5 MB。</small>
       </label>
-      <label>上传方式
+      <label id="upload-kind-control">上传方式
         <select id="upload-kind"><option value="reference">普通资料</option><option value="versioned">有版本的流程资料</option></select>
       </label>
       <label>资料名称<input name="title" maxlength="120" placeholder="选填，默认使用文件名"></label>

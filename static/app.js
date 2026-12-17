@@ -745,6 +745,7 @@ $("#upload-form").onsubmit = async (event) => {
     syncUploadMode();
     $("#upload-dialog").close();
     invalidateAnswer();
+    if (workspaceInfo.trial) setView("ask");
   } catch (error) {
     $("#upload-error").textContent = error.message;
     $("#upload-error").hidden = false;
@@ -946,20 +947,35 @@ async function initializeWorkspace() {
     }
     workspaceInfo = await loadWorkspaceInfo();
     $("#workspace-name").textContent = workspaceInfo.name;
+    const trialLauncher = $("#trial-launch");
+    trialLauncher.action = backendOrigin + "/try";
+    trialLauncher.hidden = !(workspaceInfo.hosted && !prefix);
     if (prefix) {
       $("#question").placeholder = "例如，小组展示时间有多长？";
       const url = prefix + "/";
       const recent = visitedSpaces().filter((entry) => entry.url !== url);
       localStorage.setItem("workflow-spaces", JSON.stringify([{name: workspaceInfo.name, url}, ...recent].slice(0, 10)));
     }
-    $("#open-spaces").hidden = !(prefix || workspaceInfo.can_create);
+    $("#open-spaces").hidden = workspaceInfo.trial || !(prefix || workspaceInfo.can_create);
     $("#space-create").hidden = !workspaceInfo.can_create;
     $("#model-settings").hidden = !workspaceInfo.model_settings;
     $("#demo").hidden = !workspaceInfo.can_edit || Boolean(prefix);
     $("#upload").hidden = !workspaceInfo.can_edit;
+    if (workspaceInfo.trial) {
+      $("#trial-note").hidden = false;
+      $("#upload-trial-note").hidden = false;
+      $("#upload-kind-control").hidden = true;
+      $("#upload-formats").textContent = "支持 TXT 和 Markdown，最多 3 份，每份最大 256 KB。";
+      $("#upload-form").elements.file.accept = ".txt,.md";
+    }
     if (workspaceInfo.model_settings) api("/api/model").then(setModelStatus).catch(() => {});
     setView("ask");
     await refreshLibrary();
+    if (workspaceInfo.trial && location.hash === "#upload") {
+      history.replaceState(null, "", location.pathname);
+      setView("library");
+      $("#upload").click();
+    }
   } catch (error) {
     for (const name of Object.keys(views)) $(`#${name}-view`).hidden = true;
     for (const button of all("[data-view], #demo, #model-settings")) button.hidden = true;
