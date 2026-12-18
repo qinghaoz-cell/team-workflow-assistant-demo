@@ -169,6 +169,7 @@ dialog label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; min-w
 dialog input, dialog select { width: 100%; font-size: 13px; }
 .file-field { padding: 12px; border: 1px dashed #aebbab; border-radius: 8px; }
 .file-field small { font-weight: 400; color: var(--muted); }
+#upload-error { white-space: pre-line; overflow-wrap: anywhere; max-height: 160px; overflow-y: auto; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .source-wrap { max-width: 900px; margin: 0 auto; padding: 28px 20px 55vh; }
 .quiet-link { font-size: 13px; }

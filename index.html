@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="workflow-api-origin" content="https://team-workflow-assistant.onrender.com">
   <title>团队资料与流程助手</title>
-  <link rel="stylesheet" href="./static/style.css?v=94603e2daf29">
-  <script src="./static/app.js?v=a1bc64253d4f" defer></script>
+  <link rel="stylesheet" href="./static/style.css?v=be5b8601e31a">
+  <script src="./static/app.js?v=3b86c71b8b5f" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -188,14 +188,22 @@
         <button id="close-upload" class="icon-button" type="button" aria-label="关闭">×</button>
       </header>
       <p id="upload-trial-note" class="muted" hidden>问题和相关原文可能发送给 DeepSeek。请仅上传适合试用的资料。</p>
-      <label class="file-field">选择文件
-        <input required name="file" type="file" accept=".md,.txt,.pdf,.docx">
-        <small id="upload-formats">Markdown、TXT、DOCX 或文字 PDF，最大 5 MB。</small>
+      <label id="upload-source-control">导入来源
+        <select id="upload-source"><option value="files">文件（可多选）</option><option value="folder">整个文件夹</option></select>
       </label>
+      <label id="upload-files-control" class="file-field">选择文件
+        <input required name="file" type="file" accept=".md,.txt,.pdf,.docx" multiple>
+      </label>
+      <label id="upload-folder-control" class="file-field" hidden>选择文件夹
+        <input name="folder" type="file" webkitdirectory multiple disabled>
+        <small>会读取子文件夹，跳过不支持的格式。</small>
+      </label>
+      <p id="upload-formats" class="muted">支持 Markdown、TXT、DOCX 或文字 PDF，每份最大 5 MB。</p>
+      <p id="upload-selection" class="muted" role="status" hidden></p>
       <label id="upload-kind-control">上传方式
         <select id="upload-kind"><option value="reference">普通资料</option><option value="versioned">有版本的流程资料</option></select>
       </label>
-      <label>资料名称<input name="title" maxlength="120" placeholder="选填，默认使用文件名"></label>
+      <label id="upload-title-control">资料名称<input name="title" maxlength="120" placeholder="选填，默认使用文件名"></label>
       <fieldset id="version-fields" class="form-grid version-fields" hidden disabled>
         <legend class="sr-only">版本信息</legend>
         <label>资料系列<input name="family" required maxlength="80" placeholder="同一份资料的各版本使用同一名称"></label>
@@ -207,7 +215,10 @@
       </fieldset>
       <datalist id="scopes"></datalist>
       <p id="upload-error" class="form-error" role="alert" hidden></p>
-      <footer class="dialog-footer"><button type="submit" class="button primary">保存资料</button></footer>
+      <footer class="dialog-footer">
+        <button id="stop-upload" type="button" class="button secondary" hidden>停止上传</button>
+        <button type="submit" class="button primary">保存资料</button>
+      </footer>
     </form>
   </dialog>
 

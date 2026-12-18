@@ -714,50 +714,139 @@ $("#demo").onclick = async () => {
   }
 };
 
+const uploadForm = $("#upload-form");
+const uploadDialog = $("#upload-dialog");
+const uploadSelection = $("#upload-selection");
+const uploadError = $("#upload-error");
+const stopUpload = $("#stop-upload");
+let uploadActive = false;
+let uploadStopped = false;
+
+function selectedUploadFiles() {
+  const {file, folder} = uploadForm.elements;
+  return [...(file.disabled ? folder.files : file.files)];
+}
+
 function syncUploadMode() {
   const versioned = $("#upload-kind").value === "versioned";
+  const folderMode = !versioned && $("#upload-source").value === "folder";
+  const {file, folder, title} = uploadForm.elements;
+  if (versioned && file.files.length > 1) file.value = "";
+  file.multiple = !versioned;
+  file.disabled = folderMode;
+  folder.disabled = !folderMode;
+  file.required = !folderMode;
+  folder.required = folderMode;
+  $("#upload-source-control").hidden = versioned;
+  $("#upload-files-control").hidden = folderMode;
+  $("#upload-folder-control").hidden = !folderMode;
+  const count = selectedUploadFiles().length;
+  $("#upload-title-control").hidden = !versioned && (folderMode || count > 1);
   const fields = $("#version-fields");
   fields.hidden = !versioned;
   fields.disabled = !versioned;
-  const title = $("#upload-form").elements.title;
   title.required = versioned;
   title.placeholder = versioned ? "例如 上线提审与验收单" : "选填，默认使用文件名";
+  uploadSelection.textContent = count ? `已选择 ${count} 份文件。` : "";
+  uploadSelection.hidden = count === 0;
 }
 
 $("#upload-kind").onchange = syncUploadMode;
+$("#upload-source").onchange = syncUploadMode;
+uploadForm.elements.file.onchange = syncUploadMode;
+uploadForm.elements.folder.onchange = syncUploadMode;
 $("#upload").onclick = () => {
   syncUploadMode();
-  $("#upload-error").hidden = true;
-  $("#upload-dialog").showModal();
+  uploadError.hidden = true;
+  uploadDialog.showModal();
 };
-$("#close-upload").onclick = () => $("#upload-dialog").close();
-$("#upload-form").onsubmit = async (event) => {
+$("#close-upload").onclick = () => uploadDialog.close();
+uploadDialog.addEventListener("cancel", (event) => {
+  if (uploadActive) event.preventDefault();
+});
+stopUpload.onclick = () => {
+  uploadStopped = true;
+  stopUpload.disabled = true;
+  uploadSelection.textContent = "正在完成当前文件，之后停止上传。";
+};
+
+uploadForm.onsubmit = async (event) => {
   event.preventDefault();
-  const form = event.currentTarget;
-  const button = form.querySelector("button[type=submit]");
-  button.disabled = true;
-  $("#upload-error").hidden = true;
-  try {
-    const data = new FormData(form);
-    if ($("#upload-kind").value === "reference") data.set("reference", "1");
-    await api("/api/documents", { method: "POST", body: data });
-    form.reset();
-    syncUploadMode();
-    $("#upload-dialog").close();
-    invalidateAnswer();
-    if (workspaceInfo.trial) setView("ask");
-  } catch (error) {
-    $("#upload-error").textContent = error.message;
-    $("#upload-error").hidden = false;
-    button.disabled = false;
+  if (uploadActive) return;
+  uploadError.hidden = true;
+  const selection = selectedUploadFiles();
+  const extensions = uploadForm.elements.file.accept.split(",");
+  const label = (file) => file.webkitRelativePath || file.name;
+  const limits = workspaceInfo.upload_limits || {};
+  const notes = [];
+  const supported = selection.filter((file) => extensions.some((ext) => file.name.toLowerCase().endsWith(ext)));
+  if (supported.length !== selection.length) notes.push(`跳过 ${selection.length - supported.length} 份格式不支持的文件。`);
+  const ready = supported.filter((file) => {
+    if (!file.size || file.size > (limits.file_bytes || 5 * 1024 * 1024)) {
+      notes.push(`${label(file)}：文件为空或超出单份大小上限。`);
+      return false;
+    }
+    return true;
+  });
+  const slots = Math.max(0, (limits.count ?? Infinity) - documents.length);
+  const queue = ready.slice(0, slots);
+  if (queue.length < ready.length) notes.push(`剩余可传 ${slots} 份，已跳过超额的 ${ready.length - queue.length} 份。`);
+  if (!queue.length) {
+    uploadError.textContent = notes.join("\n") || "请选择要上传的资料。";
+    uploadError.hidden = false;
     return;
   }
-  button.disabled = false;
+
+  const versioned = $("#upload-kind").value === "versioned";
+  const metadata = new FormData(uploadForm);
+  const hasCustomTitle = !$("#upload-title-control").hidden;
+  const controls = all("#upload-form input, #upload-form select, #upload-form button")
+    .filter((control) => control !== stopUpload && !control.disabled);
+  for (const control of controls) control.disabled = true;
+  uploadActive = true;
+  uploadStopped = false;
+  stopUpload.hidden = queue.length < 2;
+  stopUpload.disabled = false;
+  uploadSelection.hidden = false;
+  let saved = 0;
+  let processed = 0;
   try {
-    await refreshLibrary();
-    showNotice("资料已保存。");
-  } catch (error) {
-    showNotice(error.message, true);
+    for (const file of queue) {
+      if (uploadStopped) break;
+      uploadSelection.textContent = `正在上传 ${++processed} / ${queue.length}：${label(file)}`;
+      const data = versioned ? metadata : new FormData();
+      data.set("file", file);
+      if (!versioned) {
+        data.set("reference", "1");
+        const title = hasCustomTitle ? metadata.get("title") : file.webkitRelativePath.slice(-120);
+        if (title) data.set("title", title);
+      }
+      try {
+        await api("/api/documents", {method: "POST", body: data});
+        saved += 1;
+      } catch (error) {
+        notes.push(`${label(file)}：${error.message}`);
+      }
+    }
+    if (saved) {
+      invalidateAnswer();
+      if (workspaceInfo.trial) setView("ask");
+      await refreshLibrary().catch((error) => notes.push(error.message));
+      showNotice(`已保存 ${saved} 份资料，可以在对话里提问。`);
+    }
+  } finally {
+    for (const control of controls) control.disabled = false;
+    uploadActive = false;
+    stopUpload.hidden = true;
+    if (uploadStopped) notes.push(`已停止，${queue.length - processed} 份文件未上传。`);
+    if (saved) uploadForm.reset();
+    syncUploadMode();
+  }
+  if (notes.length) {
+    uploadError.textContent = [`已保存 ${saved} 份资料。`, ...notes].join("\n");
+    uploadError.hidden = false;
+  } else {
+    uploadDialog.close();
   }
 };
 
