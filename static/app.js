@@ -965,8 +965,7 @@ async function initializeWorkspace() {
       $("#trial-note").hidden = false;
       $("#upload-trial-note").hidden = false;
       $("#upload-kind-control").hidden = true;
-      $("#upload-formats").textContent = "支持 TXT 和 Markdown，最多 3 份，每份最大 256 KB。";
-      $("#upload-form").elements.file.accept = ".txt,.md";
+      $("#upload-formats").textContent = "支持文字 PDF、DOCX、Markdown 和 TXT。最多 10 份，每份最大 2 MB，总计 8 MB。";
     }
     if (workspaceInfo.model_settings) api("/api/model").then(setModelStatus).catch(() => {});
     setView("ask");
